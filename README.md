@@ -11,13 +11,13 @@ The feature set is deliberately small. The focus is a clear, testable structure:
 | | |
 |---|---|
 | Platform | Android 11 (API 30) or newer, phone or emulator |
-| Language | Kotlin 2.5.0 |
-| Build | Gradle 9.9.4 (wrapper included, checksum-verified), Android Gradle Plugin 9.5.3 |
+| Language | Kotlin 2.4.21 (with the matching Compose compiler plugin) |
+| Build | Gradle 9.9.4 (wrapper included, checksum-verified; AGP 9.5 needs 9.6.0 or newer), Android Gradle Plugin 9.5.3 |
 | JDK | 17 or newer (the JDK bundled with Android Studio works) |
 | Android SDK | compileSdk 37.2, targetSdk 37, minSdk 30 |
-| IDE (optional) | An Android Studio release that supports AGP 9.5 |
+| IDE (optional) | Android Studio Rabbit 2 (2026.2.2) or newer, the first release that supports AGP 9.5. Current stable: Rabbit 3 (2026.2.3) |
 
-No API keys, accounts or extra configuration are needed. If the SDK platform or build tools are missing and the SDK licences are accepted, Gradle downloads them on the first build.
+These are the newest versions the current stable Android Studio supports. Kotlin 2.5.0 is out but is not yet listed as supported by Android Studio and AGP, so the project stays on 2.4.x. No API keys, accounts or extra configuration are needed. If the SDK platform or build tools are missing and the SDK licences are accepted, Gradle downloads them on the first build.
 
 ## 3. How to Run
 
@@ -331,10 +331,17 @@ Left out on purpose: Retrofit, Room, Hilt, JSON/serialization libraries, mocking
 
 - Semgrep `exported_activity` on `MainActivity`: the launcher activity must be exported for the app to start from the launcher. It reads no intent extras, data or deep links, and it is the only exported activity.
 - Semgrep could only partly parse `WalletNavHost.kt` (its Kotlin parser stops at `&& !` on line 92) and the POSIX `gradlew` script; the rest of those files was scanned.
-
 - AndroidX adds two entries to the merged manifest: `ProfileInstallReceiver` is exported but protected by `android.permission.DUMP` (only the system and adb shell hold it), and `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` is a signature-level permission. Both are standard and not exploitable by other apps.
 - The documented demo credentials are in the mock data source by design.
 - Unit tests contain dummy passwords as test data.
+
+### Scope and limits of the static analysis
+
+The clean Lint and Semgrep results mainly reflect the small attack surface: no network, storage, WebView, cryptography or secrets. Semgrep only partly parsed `WalletNavHost.kt`. A production release would add dynamic analysis (MobSF dynamic, Frida), a manual OWASP MASVS review and a penetration test.
+
+### Authentication in production
+
+The brief does not require production-grade authentication. With a real backend, the server would issue a short-lived access token kept in memory only and a refresh token encrypted with an Android Keystore key, all over TLS with certificate pinning. Logout would revoke both tokens on the server and wipe them on the device. `MockAuthRemoteDataSource` stands in for that server; replacing it (wired in `AppContainer`) changes no domain or UI code.
 
 ### Production hardening plan
 
