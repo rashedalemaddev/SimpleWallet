@@ -1,10 +1,19 @@
 # Simple Wallet
 
+![Kotlin](https://img.shields.io/badge/Kotlin-2.4.21-7F52FF?logo=kotlin&logoColor=white)
+![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4?logo=jetpackcompose&logoColor=white)
+![minSdk](https://img.shields.io/badge/minSdk-30-3DDC84?logo=android&logoColor=white)
+![Unit tests](https://img.shields.io/badge/unit%20tests-43%20passing-brightgreen)
+
+**Contents:** [1. Overview](#1-overview) · [2. Requirements](#2-requirements) · [3. How to Run](#3-how-to-run) · [4. Test Credentials](#4-test-credentials) · [5. Architecture](#5-architecture) · [6. Dependencies](#6-dependencies) · [7. Security](#7-security) · [8. Trade-offs](#8-trade-offs)
+
 ## 1. Overview
 
 Simple Wallet is a small Android app built with Kotlin and Jetpack Compose. A user signs in, sees wallet accounts in USD, EUR and SGD, and opens any account to see its transactions from the last 30 days, newest first. Each transaction shows its date and time, description, type, signed amount and the balance after it.
 
 The feature set is deliberately small. The focus is a clear, testable structure: UI, business rules and data access are separated, so the mock services can be replaced by a real backend without changing the UI or the business logic.
+
+The structure at a glance: see the [class-level architecture diagram](#class-level-dependencies).
 
 More detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DECISIONS.md](docs/DECISIONS.md) and [docs/SECURITY.md](docs/SECURITY.md).
 
@@ -15,7 +24,7 @@ More detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DECISIONS.md](d
 | Platform | Android 11 (API 30) or newer, phone or emulator |
 | Language | Kotlin 2.4.21 (with the matching Compose compiler plugin) |
 | Build | Gradle 9.9.4 (wrapper included, checksum-verified), Android Gradle Plugin 9.5.3 |
-| JDK | 17 or newer (the JDK bundled with Android Studio works) |
+| JDK | 17 or newer (Android Studio's bundled JDK works) |
 | Android SDK | compileSdk 37.2, targetSdk 37, minSdk 30 |
 | IDE (optional) | Android Studio Rabbit 2 (2026.2.2) or newer; current stable is Rabbit 3 (2026.2.3) |
 

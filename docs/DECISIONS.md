@@ -213,9 +213,9 @@ sealed interface Outcome<out T, out E> {
 
 ---
 
-## 19. Build: newest versions supported by stable Android Studio, JDK 17 toolchain
+## 19. Build: newest versions supported by stable Android Studio, Java 17 bytecode
 
-**Decision.** The newest versions that the current stable Android Studio (Rabbit 3, 2026.2.3) supports: Gradle 9.9.4 (wrapper pinned with a SHA-256 checksum; AGP 9.5 needs 9.6.0 or newer), AGP 9.5.3 with its built-in Kotlin support, Kotlin 2.4.21 through the Compose compiler plugin, and current AndroidX. Kotlin 2.5.0 (released 2 Dec 2026) is not yet listed in Google's Kotlin/AGP support table, so the project stays on 2.4.x; `app/lint.xml` stops Lint from flagging that one deliberate choice. These AndroidX releases require compileSdk 37.1 or newer, so compileSdk is 37.2 and targetSdk 37; minSdk stays 30. JDK 17 toolchain; all versions in `gradle/libs.versions.toml`. No alpha, beta or RC versions.
+**Decision.** The newest versions that the current stable Android Studio (Rabbit 3, 2026.2.3) supports: Gradle 9.9.4 (wrapper pinned with a SHA-256 checksum; AGP 9.5 needs 9.6.0 or newer), AGP 9.5.3 with its built-in Kotlin support, Kotlin 2.4.21 through the Compose compiler plugin, and current AndroidX. Kotlin 2.5.0 (released 2 Dec 2026) is not yet listed in Google's Kotlin/AGP support table, so the project stays on 2.4.x; `app/lint.xml` stops Lint from flagging that one deliberate choice. These AndroidX releases require compileSdk 37.1 or newer, so compileSdk is 37.2 and targetSdk 37; minSdk stays 30. Java and Kotlin both target Java 17 bytecode (`compileOptions` and `compilerOptions.jvmTarget`), with no `jvmToolchain`, so the build runs on any JDK 17 or newer, including the JDK bundled with Android Studio, without needing an exact JDK 17 installed or a toolchain resolver. All versions are in `gradle/libs.versions.toml`. No alpha, beta or RC versions.
 
 **Why.** Anyone can open and build the project with the current stable Android Studio from a clean checkout, and no deprecated APIs or outdated template settings (`composeOptions`, Java 1.8) are carried over. The API 37.2 SDK needs AGP 9.4.0 or newer, and AGP 9.5 supports API levels up to 37.
 
