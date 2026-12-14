@@ -1,5 +1,6 @@
 package com.uaeaa.rashedalemadsimplewallet.feature.auth.presentation
 
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import com.uaeaa.rashedalemadsimplewallet.core.result.Outcome
 import com.uaeaa.rashedalemadsimplewallet.feature.auth.data.InMemorySessionRepository
 import com.uaeaa.rashedalemadsimplewallet.feature.auth.domain.CredentialsValidator
@@ -31,7 +32,7 @@ class LoginViewModelTest {
     )
 
     @Test
-    fun `successful login shows loading, starts a session and clears the password`() = runTest {
+    fun `successful login shows loading, starts a session and clears the password field`() = runTest {
         authRepository.result = Outcome.Success(User("user@example.com"))
         enterCredentials("user@example.com", "secret1")
 
@@ -42,7 +43,7 @@ class LoginViewModelTest {
         val state = viewModel.uiState.value
         assertFalse(state.isLoading)
         assertNull(state.error)
-        assertEquals("", state.password)
+        assertEquals("", viewModel.password.text.toString())
         assertEquals(User("user@example.com"), sessionRepository.currentUser.value)
     }
 
@@ -83,7 +84,7 @@ class LoginViewModelTest {
     }
 
     @Test
-    fun `editing a field clears the error`() = runTest {
+    fun `editing the email clears the error`() = runTest {
         viewModel.onLoginClick()
         advanceUntilIdle()
 
@@ -92,8 +93,20 @@ class LoginViewModelTest {
         assertNull(viewModel.uiState.value.error)
     }
 
+    @Test
+    fun `editing the password clears the error`() = runTest {
+        viewModel.onEmailChange("user@example.com")
+        viewModel.onLoginClick()
+        advanceUntilIdle()
+        assertEquals(LoginError.EmptyPassword, viewModel.uiState.value.error)
+
+        viewModel.onPasswordChange()
+
+        assertNull(viewModel.uiState.value.error)
+    }
+
     private fun enterCredentials(email: String, password: String) {
         viewModel.onEmailChange(email)
-        viewModel.onPasswordChange(password)
+        viewModel.password.setTextAndPlaceCursorAtEnd(password)
     }
 }

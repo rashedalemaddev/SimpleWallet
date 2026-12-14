@@ -1,5 +1,7 @@
 package com.uaeaa.rashedalemadsimplewallet.feature.auth.presentation
 
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -21,12 +23,18 @@ class LoginViewModel(
     private val state = MutableStateFlow(LoginUiState())
     val uiState: StateFlow<LoginUiState> = state.asStateFlow()
 
+    /**
+     * Backs the secure password field. Deliberately not saved to SavedStateHandle,
+     * so the password never ends up in the saved instance state.
+     */
+    val password = TextFieldState()
+
     fun onEmailChange(email: String) {
         state.update { it.copy(email = email, error = null) }
     }
 
-    fun onPasswordChange(password: String) {
-        state.update { it.copy(password = password, error = null) }
+    fun onPasswordChange() {
+        state.update { it.copy(error = null) }
     }
 
     fun onLoginClick() {
@@ -35,8 +43,11 @@ class LoginViewModel(
         state.update { it.copy(isLoading = true, error = null) }
 
         viewModelScope.launch {
-            when (val outcome = login(Credentials(current.email, current.password))) {
-                is Outcome.Success -> state.update { it.copy(isLoading = false, password = "") }
+            when (val outcome = login(Credentials(current.email, password.text.toString()))) {
+                is Outcome.Success -> {
+                    password.clearText()
+                    state.update { it.copy(isLoading = false) }
+                }
                 is Outcome.Failure -> state.update { it.copy(isLoading = false, error = outcome.error) }
             }
         }
