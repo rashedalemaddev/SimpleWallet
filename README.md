@@ -72,28 +72,52 @@ Feature-based Clean Architecture in a single Gradle module. Each feature (`auth`
 
 Dependencies point towards the domain: `presentation → domain ← data`.
 
-### Layer dependencies
+### Class-level dependencies
 
 ```mermaid
-flowchart LR
-    subgraph Presentation
-        UI[Compose Routes and Screens] --> VM[ViewModels]
+flowchart TB
+    subgraph APP["app · composition root"]
+        MA[MainActivity] --> NAV[WalletNavHost]
+        AC[AppContainer]
     end
-    subgraph Domain
-        UC[Use cases] --> RI[Repository interfaces]
-        M[Domain models]
+
+    subgraph PRES["presentation"]
+        LR[LoginRoute] --> LVM[LoginViewModel]
+        DR[DashboardRoute] --> DVM[DashboardViewModel]
+        STR[StatementRoute] --> SVM[StatementViewModel]
     end
-    subgraph Data
-        RD[Repository implementations] --> DS[Remote data source interfaces]
-        DS --> MOCK[Mock implementations]
+
+    subgraph DOM["domain · pure Kotlin"]
+        LUC[LoginUseCase] --> CV[CredentialsValidator]
+        LOUC[LogoutUseCase]
+        GAU[GetAccountsUseCase]
+        GSU[GetAccountStatementUseCase]
+        AR{{AuthRepository}}
+        SR{{SessionRepository}}
+        WR{{WalletRepository}}
     end
-    VM --> UC
-    RD -. implements .-> RI
-    APP[AppContainer] -. wires .-> VM
-    APP -. wires .-> RD
+
+    subgraph DATA["data"]
+        DAR[DefaultAuthRepository] -- AuthRemoteDataSource --> MAR[MockAuthRemoteDataSource]
+        ISR[InMemorySessionRepository]
+        DWR[DefaultWalletRepository] -- WalletRemoteDataSource --> MWR[MockWalletRemoteDataSource]
+    end
+
+    NAV --> LR & DR & STR
+    LVM --> LUC
+    DVM --> GAU & LOUC
+    SVM --> GSU
+    LUC --> AR & SR
+    LOUC --> SR
+    GAU --> WR
+    GSU --> WR
+    DAR -. implements .-> AR
+    ISR -. implements .-> SR
+    DWR -. implements .-> WR
+    AC -. wires .-> DATA
 ```
 
-The domain knows nothing about Compose, Android or where the data comes from.
+Hexagons are domain interfaces; dotted arrows show the data layer implementing them, so every dependency points to the domain. Only AppContainer knows the concrete classes.
 
 ### Principles applied
 
