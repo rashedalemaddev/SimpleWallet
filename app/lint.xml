@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<lint>
+    <!-- Kotlin stays on 2.4.x on purpose: 2.5 is not yet listed as supported by Android Studio
+         and AGP (see README Requirements). Other dependency updates are still reported. -->
+    <issue id="NewerVersionAvailable">
+        <ignore regexp="org\.jetbrains\.kotlin" />
+    </issue>
+</lint>
