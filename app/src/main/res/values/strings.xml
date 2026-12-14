@@ -11,4 +11,25 @@
     <string name="login_error_empty_password">Enter your password.</string>
     <string name="login_error_invalid_credentials">The email or password is incorrect.</string>
     <string name="login_error_unexpected">Something went wrong. Please try again.</string>
+
+    <string name="action_back">Back</string>
+    <string name="action_logout">Log out</string>
+    <string name="balance_value">Balance: %1$s</string>
+
+    <string name="dashboard_title">My Wallet</string>
+    <string name="dashboard_empty">You have no accounts yet.</string>
+
+    <string name="statement_title">Statement</string>
+    <string name="statement_period">Last 30 days</string>
+    <string name="statement_empty">No transactions in the last 30 days.</string>
+    <string name="statement_type_and_time">%1$s · %2$s</string>
+
+    <string name="transaction_type_deposit">Deposit</string>
+    <string name="transaction_type_transfer_in">Transfer in</string>
+    <string name="transaction_type_payment">Payment</string>
+    <string name="transaction_type_transfer_out">Transfer out</string>
+    <string name="transaction_type_withdrawal">Withdrawal</string>
+
+    <string name="wallet_error_account_not_found">This account could not be found.</string>
+    <string name="wallet_error_unexpected">Your wallet could not be loaded. Please try again.</string>
 </resources>
