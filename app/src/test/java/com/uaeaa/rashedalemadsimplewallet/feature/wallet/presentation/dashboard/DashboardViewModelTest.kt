@@ -12,6 +12,7 @@ import com.uaeaa.rashedalemadsimplewallet.feature.wallet.presentation.model.Acco
 import com.uaeaa.rashedalemadsimplewallet.testutil.FakeWalletRepository
 import com.uaeaa.rashedalemadsimplewallet.testutil.MainDispatcherRule
 import com.uaeaa.rashedalemadsimplewallet.testutil.TestData
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -20,6 +21,7 @@ import org.junit.Rule
 import org.junit.Test
 import java.util.Locale
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class DashboardViewModelTest {
 
     @get:Rule

@@ -41,7 +41,7 @@ class MockWalletRemoteDataSourceTest {
                 .sortedByDescending { it.timestampMillis }
 
             assertEquals(BigDecimal(account.balance), BigDecimal(newestFirst.first().balanceAfter))
-            newestFirst.zipWithNext { newer, older ->
+            newestFirst.zipWithNext().forEach { (newer, older) ->
                 val amount = BigDecimal(newer.amount)
                 val change = if (TransactionType.valueOf(newer.type).isCredit) amount else amount.negate()
                 assertEquals(BigDecimal(older.balanceAfter) + change, BigDecimal(newer.balanceAfter))

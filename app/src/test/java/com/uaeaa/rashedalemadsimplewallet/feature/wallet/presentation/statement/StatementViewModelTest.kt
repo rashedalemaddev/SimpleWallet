@@ -15,6 +15,7 @@ import com.uaeaa.rashedalemadsimplewallet.testutil.FakeWalletRepository
 import com.uaeaa.rashedalemadsimplewallet.testutil.MainDispatcherRule
 import com.uaeaa.rashedalemadsimplewallet.testutil.TestData
 import com.uaeaa.rashedalemadsimplewallet.testutil.TestData.transaction
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -23,6 +24,7 @@ import org.junit.Test
 import java.time.Instant
 import java.util.Locale
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class StatementViewModelTest {
 
     @get:Rule

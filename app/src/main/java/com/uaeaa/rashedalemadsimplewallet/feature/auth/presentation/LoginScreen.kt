@@ -32,6 +32,10 @@ import com.uaeaa.rashedalemadsimplewallet.R
 import com.uaeaa.rashedalemadsimplewallet.app.theme.WalletTheme
 import com.uaeaa.rashedalemadsimplewallet.feature.auth.domain.LoginError
 
+// Required masking for the value-based text field; SecureTextField needs a TextFieldState instead.
+@Suppress("DEPRECATION")
+private val PasswordMask = PasswordVisualTransformation()
+
 @Composable
 fun LoginRoute(
     viewModel: LoginViewModel,
@@ -89,7 +93,7 @@ fun LoginScreen(
                 isError = state.isPasswordError,
                 enabled = !state.isLoading,
                 singleLine = true,
-                visualTransformation = PasswordVisualTransformation(),
+                visualTransformation = PasswordMask,
                 keyboardOptions = KeyboardOptions(
                     keyboardType = KeyboardType.Password,
                     imeAction = ImeAction.Done,

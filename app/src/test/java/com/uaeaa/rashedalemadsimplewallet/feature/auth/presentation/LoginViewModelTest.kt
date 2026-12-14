@@ -8,6 +8,7 @@ import com.uaeaa.rashedalemadsimplewallet.feature.auth.domain.LoginUseCase
 import com.uaeaa.rashedalemadsimplewallet.feature.auth.domain.User
 import com.uaeaa.rashedalemadsimplewallet.testutil.FakeAuthRepository
 import com.uaeaa.rashedalemadsimplewallet.testutil.MainDispatcherRule
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -17,6 +18,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class LoginViewModelTest {
 
     @get:Rule
