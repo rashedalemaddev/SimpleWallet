@@ -6,6 +6,8 @@
     <string name="login_email_label">Email</string>
     <string name="login_password_label">Password</string>
     <string name="login_button">Log in</string>
+    <string name="login_show_password">Show password</string>
+    <string name="login_hide_password">Hide password</string>
     <string name="login_error_empty_email">Enter your email.</string>
     <string name="login_error_invalid_email">Enter a valid email address.</string>
     <string name="login_error_empty_password">Enter your password.</string>

@@ -14,6 +14,8 @@ import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextField
@@ -22,11 +24,15 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -96,19 +102,11 @@ fun LoginScreen(
                 ),
                 modifier = Modifier.fillMaxWidth(),
             )
-            OutlinedSecureTextField(
+            PasswordField(
                 state = passwordState,
-                label = { Text(stringResource(R.string.login_password_label)) },
                 isError = state.isPasswordError,
                 enabled = !state.isLoading,
-                textObfuscationMode = TextObfuscationMode.Hidden,
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Password,
-                    imeAction = ImeAction.Done,
-                    autoCorrectEnabled = false,
-                ),
-                onKeyboardAction = { onLoginClick() },
-                modifier = Modifier.fillMaxWidth(),
+                onDone = onLoginClick,
             )
             state.error?.let { error ->
                 Text(
@@ -130,6 +128,46 @@ fun LoginScreen(
             }
         }
     }
+}
+
+/**
+ * Secure password field: copy and cut are always blocked. The eye toggle only switches the
+ * obscuration; its saved state is a boolean, never the password.
+ */
+@Composable
+private fun PasswordField(
+    state: TextFieldState,
+    isError: Boolean,
+    enabled: Boolean,
+    onDone: () -> Unit,
+) {
+    var isPasswordVisible by rememberSaveable { mutableStateOf(false) }
+    OutlinedSecureTextField(
+        state = state,
+        label = { Text(stringResource(R.string.login_password_label)) },
+        isError = isError,
+        enabled = enabled,
+        textObfuscationMode = if (isPasswordVisible) TextObfuscationMode.Visible else TextObfuscationMode.Hidden,
+        trailingIcon = {
+            IconButton(onClick = { isPasswordVisible = !isPasswordVisible }) {
+                Icon(
+                    painter = painterResource(
+                        if (isPasswordVisible) R.drawable.ic_visibility_off else R.drawable.ic_visibility,
+                    ),
+                    contentDescription = stringResource(
+                        if (isPasswordVisible) R.string.login_hide_password else R.string.login_show_password,
+                    ),
+                )
+            }
+        },
+        keyboardOptions = KeyboardOptions(
+            keyboardType = KeyboardType.Password,
+            imeAction = ImeAction.Done,
+            autoCorrectEnabled = false,
+        ),
+        onKeyboardAction = { onDone() },
+        modifier = Modifier.fillMaxWidth(),
+    )
 }
 
 @Preview(showBackground = true)
