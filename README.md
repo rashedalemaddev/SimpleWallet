@@ -24,8 +24,8 @@ No API keys, accounts or extra configuration are needed. If the SDK platform or 
 Clone the repository:
 
 ```bash
-git clone <repository-url>
-cd <repository-folder>
+git clone https://github.com/rashedalemaddev/SimpleWallet.git
+cd SimpleWallet
 ```
 
 Gradle needs to know where the Android SDK is. Either set `ANDROID_HOME`, or create `local.properties` with `sdk.dir=/path/to/Android/sdk` (Android Studio does this automatically; the file is not committed on purpose).
@@ -72,6 +72,42 @@ Feature-based Clean Architecture in a single Gradle module. Each feature (`auth`
 
 Dependencies point towards the domain: `presentation → domain ← data`.
 
+### Layer dependencies
+
+```mermaid
+flowchart LR
+    subgraph Presentation
+        UI[Compose Routes and Screens] --> VM[ViewModels]
+    end
+    subgraph Domain
+        UC[Use cases] --> RI[Repository interfaces]
+        M[Domain models]
+    end
+    subgraph Data
+        RD[Repository implementations] --> DS[Remote data source interfaces]
+        DS --> MOCK[Mock implementations]
+    end
+    VM --> UC
+    RD -. implements .-> RI
+    APP[AppContainer] -. wires .-> VM
+    APP -. wires .-> RD
+```
+
+The domain knows nothing about Compose, Android or where the data comes from.
+
+### Principles applied
+
+| Principle | How it shows up here |
+|---|---|
+| Dependency rule | Every dependency points inwards to the domain. The domain has no Android, Compose or data imports. |
+| Dependency inversion | Repository interfaces are declared in the domain and implemented in the data layer, so data depends on domain and not the other way round. |
+| Single responsibility | Screens render, ViewModels hold screen state, use cases own the business rules (validation, the 30-day window, ordering), and repositories and data sources fetch data. |
+| Separation of concerns | No business logic in composables, no networking or storage in the UI, no Android types in the domain. |
+| Composition root | `AppContainer` is the only place that creates the concrete repositories and data sources and wires them together. |
+| Open/closed | A real backend is a new data source swapped in `AppContainer`. Domain and UI stay untouched. |
+
+In short: the domain is the stable core. Presentation depends on it, data implements its interfaces, and only `AppContainer` knows the concrete classes, so any outer layer can be replaced without touching the business rules.
+
 ### Packages
 
 ```
@@ -114,6 +150,90 @@ State flows one way. A screen only renders its state and sends events; it never 
 
 Statement example: `StatementViewModel` reads `accountId` from `SavedStateHandle` → `GetAccountStatementUseCase` loads the account, works out the window start from the injected `Clock` and calls `WalletRepository.getTransactions(accountId, from)` → `DefaultWalletRepository` calls the data source and maps DTOs to domain models → the use case sorts newest first → the ViewModel maps the `Outcome` to `Loading / Success / Empty / Error`.
 
+The same flow as a diagram:
+
+```mermaid
+flowchart TB
+    S[Screen] -- user event --> V[ViewModel]
+    V -- calls --> U[Use case]
+    U -- calls --> R[Repository]
+    R -- calls --> D[Remote data source]
+    D -- DTO --> R
+    R -- domain model via mapper --> U
+    U -- Outcome Success or Failure --> V
+    V -- UiState via StateFlow --> S
+```
+
+### Login sequence
+
+Navigation is not triggered by the login screen: `WalletNavHost` follows the session.
+
+```mermaid
+sequenceDiagram
+    actor User
+    participant LS as LoginScreen
+    participant LVM as LoginViewModel
+    participant LUC as LoginUseCase
+    participant CV as CredentialsValidator
+    participant AR as AuthRepository
+    participant SR as SessionRepository
+    participant NH as WalletNavHost
+
+    User->>LS: enter email and password, tap Log in
+    LS->>LVM: onLoginClick()
+    LVM->>LVM: isLoading = true
+    LVM->>LUC: invoke(Credentials(email, password))
+    LUC->>LUC: trim email
+    LUC->>CV: validate(credentials)
+    alt empty or invalid input
+        CV-->>LUC: LoginError
+        LUC-->>LVM: Failure(LoginError)
+        LVM-->>LS: field highlighted, error message
+    else valid input
+        LUC->>AR: login(credentials)
+        alt wrong credentials or service failure
+            AR-->>LUC: Failure(InvalidCredentials or Unexpected)
+            LUC-->>LVM: Failure
+            LVM-->>LS: error message
+        else success
+            AR-->>LUC: Success(User)
+            LUC->>SR: start(user)
+            LUC-->>LVM: Success(User)
+            LVM->>LVM: clear password field, isLoading = false
+            SR-->>NH: currentUser is not null
+            NH->>NH: navigate to dashboard, login removed from back stack
+        end
+    end
+```
+
+Logout works the same way in reverse: `LogoutUseCase` clears the session, and `WalletNavHost` returns to login with the back stack cleared.
+
+### Account statement sequence
+
+```mermaid
+sequenceDiagram
+    participant SVM as StatementViewModel
+    participant UC as GetAccountStatementUseCase
+    participant C as Clock
+    participant WR as WalletRepository
+    participant DS as WalletRemoteDataSource
+
+    SVM->>UC: invoke(accountId)
+    UC->>WR: getAccount(accountId)
+    WR->>DS: getAccount(accountId)
+    DS-->>WR: AccountDto
+    WR-->>UC: Success(Account)
+    UC->>C: LocalDate.now(clock)
+    UC->>UC: from = start of the day 30 days ago, in the clock's zone
+    UC->>WR: getTransactions(accountId, from)
+    WR->>DS: getTransactions(accountId, from.toEpochMilli())
+    DS-->>WR: TransactionDtos at or after from
+    WR-->>UC: Success(transactions), mapped to domain
+    UC->>UC: sort newest first
+    UC-->>SVM: Success(AccountStatement)
+    SVM->>SVM: Success(StatementUiModel), or Empty if there are no transactions
+```
+
 ### Important design decisions
 
 | Decision | Why |
@@ -131,6 +251,8 @@ Statement example: `StatementViewModel` reads `accountId` from `SavedStateHandle
 | Navigation follows the session | `WalletNavHost` observes the in-memory session: signing in opens the dashboard; signing out, or a back stack restored after process death without a session, returns to login with the back stack cleared. |
 | Manual DI (`AppContainer`) + `viewModelFactory { initializer { } }` | Three screens do not need a DI framework; all wiring is visible in one file. |
 | Mock data sources run on an injected `CoroutineDispatcher` with a short `delay` | Loading states are real, and tests control time. |
+
+Every decision above, with the alternatives considered (Arrow vs Kotlin `Result` vs `Outcome`, Hilt vs manual DI, JSON vs generated mock data, the secure password field, and more), is explained in [docs/DECISIONS.md](docs/DECISIONS.md).
 
 ### How the structure supports future changes
 
@@ -201,14 +323,35 @@ Left out on purpose: Retrofit, Room, Hilt, JSON/serialization libraries, mocking
 | Kotlin compiler warnings | Main and test sources | 0 warnings |
 | Merged release manifest review | Permissions and exported components | No `INTERNET` permission, see notes below |
 | Manual review (grep) | `Log`, `println`, `printStackTrace`, credentials | None in production code; demo credentials only in `MockAuthRemoteDataSource` |
-| Semgrep | Kotlin and Android rules | _To be filled in: command and result_ |
-| MobSF (static) | Release APK | _To be filled in: score and findings_ |
+| Semgrep 1.128.0, `semgrep --config auto` | Registry rules for the detected languages, all tracked files | 1 finding, accepted: `java.android.security.exported_activity` on `MainActivity` (see below) |
+| Semgrep 1.128.0, local [semgrep-rules](https://github.com/semgrep/semgrep-rules) | `kotlin/` (language and Gradle security), `generic/secrets`, `generic/gradle` (239 rule files) | 0 findings |
+| MobSF (static) | Release APK | Not run |
 
 ### Known items
+
+- Semgrep `exported_activity` on `MainActivity`: the launcher activity must be exported for the app to start from the launcher. It reads no intent extras, data or deep links, and it is the only exported activity.
+- Semgrep could only partly parse `WalletNavHost.kt` (its Kotlin parser stops at `&& !` on line 92) and the POSIX `gradlew` script; the rest of those files was scanned.
 
 - AndroidX adds two entries to the merged manifest: `ProfileInstallReceiver` is exported but protected by `android.permission.DUMP` (only the system and adb shell hold it), and `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` is a signature-level permission. Both are standard and not exploitable by other apps.
 - The documented demo credentials are in the mock data source by design.
 - Unit tests contain dummy passwords as test data.
+
+### Production hardening plan
+
+This challenge has no network, tokens or stored sensitive data, so the controls below are left out on purpose: they would add complexity without protecting anything. I have applied them in production: I hardened apps against the OWASP Mobile Top 10 for government, enterprise and consumer clients, and fixed the findings of client and third-party security audits. For a real wallet, they would come right after a real backend.
+
+| OWASP Mobile Top 10 (2024) | In this challenge | Production plan |
+|---|---|---|
+| M1 Improper credential usage | No real credentials or secrets in the app. Demo values exist only in the mock. | Short-lived access and refresh tokens from the backend. No API secrets in the APK. |
+| M2 Inadequate supply chain security | Minimal, official Jetpack dependencies with versions pinned in a catalog; the Gradle wrapper is checksum-verified. | Dependency vulnerability scanning in CI, and checksum or signature verification of artifacts. |
+| M3 Insecure authentication / authorization | Mock login; session in memory only; logout clears it and the back stack. | Server-side auth, biometric re-authentication for sensitive actions, and session timeout or auto-lock. |
+| M4 Insufficient input / output validation | Login input is validated in the domain. | Server-side validation as well, and strict parsing of API responses. |
+| M5 Insecure communication | No network, so no `INTERNET` permission. | TLS only (cleartext blocked in `network_security_config`), SPKI certificate pinning with backup pins and a rotation plan. |
+| M6 Inadequate privacy controls | No personal data stored. Credentials are never logged (`toString` masked). | Data minimisation, and log redaction in analytics and crash reporting. |
+| M7 Insufficient binary protections | R8 minification and resource shrinking in release. | Runtime application self-protection (RASP): detection of root, emulators, debuggers, hooking frameworks (e.g. Frida) and installs outside the official store, plus Play Integrity attestation checked on the server. |
+| M8 Security misconfiguration | `allowBackup="false"`, exclude-all backup rules, only the launcher exported, merged manifest reviewed. | Release checklist in CI (debuggable off, no test endpoints), plus `filterTouchesWhenObscured` against tapjacking on sensitive actions. |
+| M9 Insecure data storage | Nothing stored on disk; the password is never saved, not even in saved instance state. `FLAG_SECURE` on the wallet screens in all builds. | Tokens encrypted with keys in the Android Keystore, an encrypted database (e.g. SQLCipher for Room) for any cached financial data, and scoped storage only. |
+| M10 Insufficient cryptography | No custom cryptography. | Platform crypto only (Keystore-backed AES-GCM). No home-made algorithms or hardcoded keys. |
 
 ## 8. Trade-offs
 
@@ -229,12 +372,12 @@ Left out on purpose: Retrofit, Room, Hilt, JSON/serialization libraries, mocking
 
 ### What I would improve for production
 
-- A real API with token-based authentication and refresh, behind the existing data source interfaces.
-- Encrypted token storage with the Android Keystore, and certificate pinning.
-- An offline cache with the repository as the single source of truth.
+- A real API (Retrofit or Ktor) with token-based authentication and refresh, behind the existing data source interfaces.
+- An offline cache (Room) with the repository as the single source of truth.
 - Paging for long statements.
-- Biometric re-authentication and session timeout.
-- Multi-module features, CI running lint and tests, UI and screenshot tests.
+- Hilt once the dependency graph grows.
+- Multi-module features, CI that runs lint, tests and Semgrep, and UI and screenshot tests.
+- The production security hardening described in the Security section (encrypted token storage, certificate pinning, biometrics, RASP).
 
 ### Considered but not done
 
@@ -248,3 +391,4 @@ Left out on purpose: Retrofit, Room, Hilt, JSON/serialization libraries, mocking
 | Biometrics | Out of scope for a mocked login; would sit in front of the session. |
 | Pagination | 30 days of mock data is small; the `from` parameter leaves room for a cursor later. |
 | Mock data from a JSON asset | Fixed dates go stale; it would also need a JSON library or a hand-written parser. |
+| MockK / Mockito, Turbine | Hand-written fakes test behaviour without a dependency; `StateFlow.value` checks are enough for these ViewModels. |
