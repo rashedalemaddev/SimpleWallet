@@ -19,7 +19,7 @@ More detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DECISIONS.md](d
 
 ## 2. Requirements
 
-| | |
+| Item | Requirement |
 |---|---|
 | Platform | Android 11 (API 30) or newer, phone or emulator |
 | Language | Kotlin 2.4.21 (with the matching Compose compiler plugin) |
