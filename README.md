@@ -136,6 +136,15 @@ flowchart TB
 
 State flows one way: a screen renders its state and sends events, and never reads data directly.
 
+### Design principles
+
+- **Dependency inversion:** the domain declares `WalletRepository`, `AuthRepository` and `SessionRepository`; the data layer implements them; only `AppContainer` picks the implementation. Replacing a mock with a real backend is a one-line change per data source in `AppContainer`.
+- **Single responsibility:** `CredentialsValidator` only validates input; `GetAccountStatementUseCase` only owns the 30-day rule and the ordering.
+- **Open/closed:** a new `TransactionType` is one enum value plus its label; a new currency is data, with at most one symbol entry in `MoneyFormatter`. Statement and formatting logic stay unchanged.
+- **Interface segregation:** small, focused interfaces: `AuthRepository` has one method, `SessionRepository` only holds the session, `WalletRepository` has three read methods.
+
+Full table: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#principles-applied).
+
 ### Key decisions
 
 - **Money** is `BigDecimal` + `java.util.Currency`, never `Double`.
@@ -176,8 +185,9 @@ Left out on purpose: Retrofit, Room, Hilt, JSON libraries, mocking libraries, Tu
 - No `INTERNET` permission; only the launcher activity is exported.
 - `allowBackup="false"` plus exclude-all backup and data-extraction rules.
 - `FLAG_SECURE` on the dashboard and statement in all builds.
-- The password field is `OutlinedSecureTextField`: always hidden, copy and cut blocked, `KeyboardType.Password` without autocorrect. Its `TextFieldState` lives only in the ViewModel, is never saved (not even in saved instance state), and is cleared after login. `Credentials.toString()` masks it.
-- Session in memory only; logout clears it and the back stack. No `Log` calls in production code.
+- The password field is `OutlinedSecureTextField`: hidden by default with a show/hide toggle, copy and cut blocked in both modes, `KeyboardType.Password` without autocorrect. Its `TextFieldState` lives only in the ViewModel, is never saved (not even in saved instance state), and is cleared after login. `Credentials.toString()` masks it.
+- Session in memory only; logout clears it and the back stack.
+- Logging: the app code has no `Log` calls, so credentials and balances are never logged. For production: strip logs from release builds with R8 (`-assumenosideeffects class android.util.Log`) and redact sensitive data in crash reporting.
 - R8 minification and resource shrinking in release; checksum-verified Gradle wrapper.
 
 ### Checks performed
@@ -221,10 +231,26 @@ The OWASP Mobile Top 10 hardening plan is in [docs/SECURITY.md](docs/SECURITY.md
 
 ### What I would improve for production
 
-- A real API (Retrofit or Ktor) with token refresh, an offline cache (Room) and paging.
+- A real API (Retrofit or Ktor) with token refresh, and paging.
+- **Offline cache: a security decision, not only a technical one.** Storing financial data on the device is a risk (rooted or stolen devices, backups), so I would add a cache only if the product needs offline access. If so: Room encrypted with SQLCipher (key in the Android Keystore), only the minimum data (e.g. the latest statement), wiped on logout, excluded from backup, with a TTL. Otherwise, always fetch from the server.
 - Hilt once the graph grows; multi-module features.
 - CI running lint, tests and Semgrep; UI and screenshot tests.
 - The security hardening in [docs/SECURITY.md](docs/SECURITY.md).
+
+### Scaling the codebase and the team
+
+Each feature (`auth`, `wallet`) keeps its presentation, domain and data in its own package, so a new feature is a new package; only `AppContainer` and `WalletNavHost` wire it in. Several developers can work on different features in parallel with few merge conflicts. The only cross-feature link is the dashboard calling `LogoutUseCase`. One Gradle module is kept on purpose at this size; the packages map one-to-one to future `:feature:*` and `:core` modules.
+
+### Security: considered but out of scope
+
+- **Root/tamper detection and RASP** (Frida and other hooking, debuggers, emulators, repackaging, unofficial-store installs; Android's counterpart to iOS jailbreak detection): nothing sensitive to protect here; adds complexity and usually a commercial SDK.
+- **Play Integrity attestation:** needs a backend to verify the verdict.
+- **SSL/certificate pinning:** no network.
+- **Encrypted storage** (Keystore, encrypted database): nothing is persisted.
+- **Full OWASP MASVS audit and penetration test:** right for production, out of proportion for a mock challenge.
+- **Biometric re-authentication and session timeout:** need a real session or token to protect.
+
+Production plans for each: [docs/SECURITY.md](docs/SECURITY.md).
 
 ### Considered but not done
 
@@ -233,9 +259,6 @@ The OWASP Mobile Top 10 hardening plan is in [docs/SECURITY.md](docs/SECURITY.md
 | Hilt | Manual DI in one `AppContainer` is enough for three screens. |
 | Room cache | No real backend to cache. |
 | Retrofit | No network; the data source interface is where it plugs in. |
-| Encrypted storage | Nothing sensitive is persisted. |
-| Certificate pinning | No network traffic to protect. |
-| Biometrics | Out of scope for a mocked login. |
 | Pagination | 30 days of mock data is small; `from` leaves room for a cursor. |
 | JSON asset for mock data | Fixed dates go stale; needs a parser. |
 | MockK, Turbine | Fakes and `StateFlow.value` checks are enough. |

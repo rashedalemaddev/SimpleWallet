@@ -175,7 +175,9 @@ sealed interface Outcome<out T, out E> {
 
 **Alternatives.** Keeping `PasswordVisualTransformation` with a suppressed deprecation warning; `rememberTextFieldState()` in the composable.
 
-**Why.** It is the current API, always hides the input (not even the last typed character is shown briefly), and blocks copy and cut, which is a small but real security gain. The state holder is a plain `TextFieldState`, deliberately not saved to `SavedStateHandle`, because `rememberTextFieldState()` would write the password into the saved instance state. The ViewModel clears it after a successful login.
+A trailing eye icon toggles `textObfuscationMode` between `Hidden` and `Visible`. The toggle state is a Boolean in `rememberSaveable`, never the password, and it starts hidden. Copy and cut stay blocked in both modes: `BasicSecureTextField` wraps its content in `DisableCutCopy` whatever the obscuration mode (checked in the Compose foundation 1.13.1 bytecode).
+
+**Why.** It is the current API, hides the input by default (not even the last typed character is shown briefly), and blocks copy and cut, which is a small but real security gain. The toggle lets users check what they typed, a standard usability aid, without weakening those protections. The state holder is a plain `TextFieldState`, deliberately not saved to `SavedStateHandle`, because `rememberTextFieldState()` would write the password into the saved instance state. The ViewModel clears it after a successful login.
 
 **Cost.** The ViewModel holds a Compose foundation type, and the screen reports password edits with a `snapshotFlow` so the ViewModel can clear the error.
 
